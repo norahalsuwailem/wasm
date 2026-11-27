@@ -1,0 +1,33 @@
+WASM model evaluation — 2026-11-25
+==================================
+Model: best.pt (YOLO26m, 20.4M parameters, imgsz 640, batch 16, start: COCO weights)
+Data:  800 images: train 494 / valid 204 / test 102, 8 classes
+       1,403 labelled objects in train; 437 unlabelled people/vehicles hidden in 189 train images
+Training: 149 epochs, early stop (patience 50), best at epoch 99, 1.2 hours on Tesla T4
+Speed: about 12 ms per image on GPU
+
+Official metrics          valid    test
+  mAP50                   0.366    0.523
+  mAP50-95                0.186    0.246
+  Precision               0.398    0.525
+  Recall                  0.389    0.550
+(test has no L0 objects, so its numbers are higher; valid is the safer number)
+
+Per class, test mAP50
+  person_L2 0.743   vehicle_L3 0.715   vehicle_L2 0.529
+  person_L3 0.466   person_L1  0.393   vehicle_L1 0.292
+Weak on valid: vehicle_L0 (5 train examples, 0 found), person_L1 (recall 0.14)
+
+App metrics on test (102 images, 273 objects)
+  conf   found  level ok  level +-1  exact  extra boxes
+  0.05   86.1%   65.2%     83.2%     65.2%      159
+  0.10   84.6%   63.7%     81.7%     63.7%      114
+  0.15   83.5%   62.6%     80.6%     62.6%      101
+  0.20   82.4%   61.5%     79.5%     61.5%       93   <- used in the app
+  0.25   81.3%   61.2%     78.8%     61.2%       89
+  0.35   77.7%   59.7%     75.1%     59.7%       80
+  0.50   73.6%   57.5%     72.2%     57.5%       63
+
+Next steps
+- More images for L0 and L1, especially vehicles.
+- Deployment: wheel detection + water line for depth in cm.

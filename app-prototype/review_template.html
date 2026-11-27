@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<style>/*__LEAFLET_CSS__*/</style>
+<script>/*__LEAFLET_JS__*/</script>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2433; --muted:#5f6b7a; --line:#e3e7ec;
+          --l0:#2e7d32; --l1:#f2b705; --l2:#ef6c00; --l3:#c62828; --rain:#1565c0; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic",sans-serif; color:var(--ink); background:var(--bg); }
+  #app { display:flex; height:100vh; }
+  #side { width:360px; min-width:320px; overflow-y:auto; padding:14px; background:var(--bg); border-left:1px solid var(--line); }
+  #map { flex:1; }
+  h1 { font-size:18px; margin:0 0 2px; }
+  .sub { color:var(--muted); font-size:12px; margin-bottom:12px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px; margin-bottom:10px; }
+  .card h2 { font-size:14px; margin:0 0 8px; }
+  .row { display:flex; gap:8px; align-items:center; }
+  button { font:inherit; padding:6px 14px; border-radius:8px; border:1px solid #c9d1db; background:#fff; cursor:pointer; }
+  button.primary { background:var(--rain); color:#fff; border-color:var(--rain); }
+  input[type=range] { width:100%; }
+  select { font:inherit; padding:5px 8px; border-radius:8px; border:1px solid #c9d1db; width:100%; }
+  .time { font-size:13px; color:var(--muted); margin-top:6px; }
+  .counts { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; text-align:center; }
+  .counts div { border-radius:8px; padding:6px 2px; color:#fff; font-size:12px; }
+  .counts b { display:block; font-size:18px; }
+  .trip p { margin:6px 0; font-size:13px; line-height:1.6; }
+  .trip .k { color:var(--muted); display:inline-block; min-width:118px; }
+  .chip { display:inline-block; padding:2px 10px; border-radius:20px; color:#fff; font-size:12px; }
+  .official { background:#4a148c; color:#fff; border-radius:8px; padding:6px 8px; font-size:13px; margin-top:6px; }
+  #alerts { list-style:none; padding:0; margin:0; font-size:12.5px; max-height:180px; overflow-y:auto; }
+  #alerts li { padding:5px 0; border-bottom:1px dashed var(--line); }
+  .legend span { display:inline-block; width:12px; height:12px; border-radius:50%; margin-left:4px; vertical-align:middle; }
+  .legend div { font-size:12px; margin:3px 0; }
+  .note { font-size:11px; color:var(--muted); line-height:1.5; }
+  .leaflet-popup-content { font-family:inherit; direction:rtl; text-align:right; font-size:13px; line-height:1.6; }
+  .sim { background:#fff3cd; color:#7a5a00; border-radius:6px; padding:2px 8px; font-size:11px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="side">
+    <h1 id="title"></h1>
+    <div class="sub"><span class="sim" id="simTag">محاكاة</span> <span id="metaLine"></span></div>
+
+    <div class="card" id="timeCard">
+      <div class="row">
+        <button class="primary" id="play">▶ تشغيل</button>
+        <button id="reset">إعادة</button>
+      </div>
+      <input type="range" id="slider" min="0" value="0">
+      <div class="time" id="timeLabel"></div>
+    </div>
+
+    <div class="card">
+      <h2>نوع سيارتك</h2>
+      <select id="vehicle">
+        <option value="small">سيارة صغيرة</option>
+        <option value="suv">جيب / SUV</option>
+        <option value="truck">شاحنة</option>
+      </select>
+    </div>
+
+    <div class="card trip">
+      <h2>طريقك</h2>
+      <select id="dest"></select>
+      <div id="tripBody"></div>
+      <svg id="spark" width="100%" height="78" viewBox="0 0 300 78" preserveAspectRatio="none"></svg>
+    </div>
+
+    <div class="card">
+      <h2>حالة المواقع الآن</h2>
+      <div class="counts" id="counts"></div>
+    </div>
+
+    <div class="card">
+      <h2>التنبيهات</h2>
+      <ul id="alerts"></ul>
+    </div>
+
+    <div class="card legend">
+      <div><span style="background:var(--l0)"></span>لا يوجد غمر مرصود (أقل من 4 سم)</div>
+      <div><span style="background:var(--l1)"></span>حذر (4–10 سم)</div>
+      <div><span style="background:var(--l2)"></span>ممنوع للسيارات الصغيرة (10–20 سم)</div>
+      <div><span style="background:var(--l3)"></span>مغلق (أكثر من 20 سم)</div>
+      <div><span style="background:#fff;border:2px dashed #333"></span>إطار متقطع = موقع لم يُتحقق منه بعد</div>
+      <p class="note">حدود العمق مبنية على Maghsoodifar et al. (2025)، والحدود النهائية تُعتمد بالتنسيق مع الدفاع المدني. الإغلاق «الرسمي» هنا محاكاة.</p>
+    </div>
+  </aside>
+  <div id="map"></div>
+</div>
+
+<script>
+const D = /*__DATA__*/null;
+const COLORS = ['#2e7d32', '#f2b705', '#ef6c00', '#c62828'];
+const LEVEL_AR = ['لا يوجد غمر مرصود', 'حذر', 'ممنوع للسيارات الصغيرة', 'مغلق'];
+const VEH_AR = { small: 'سيارة صغيرة', suv: 'جيب / SUV', truck: 'شاحنة' };
+const TYPE_AR = { underpass: 'نفق', wadi_crossing: 'عبور وادي' };
+const CHECK_AR = { ok: 'تم التحقق ✅', needs_check: 'يحتاج تحقق ⚠️' };
+const isStatic = D.source === 'static';
+const N = D.n_display, F = D.forecast_steps;
+
+function level(d) { const b = D.level_bounds_cm; return d < b[0] ? 0 : d < b[1] ? 1 : d < b[2] ? 2 : 3; }
+function depthAt(id, t) { const s = D.depth_cm[id]; return s[Math.min(t, s.length - 1)]; }
+function fmt(d) { return d < 1 ? 'أقل من 1' : Math.round(d); }
+
+// ---------- map ----------
+const map = L.map('map', { zoomControl: true }).setView([24.70, 46.68], 11);
+const osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+  { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(map);
+const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+  { maxZoom: 19, attribution: 'Esri World Imagery' });
+L.control.layers({ 'خريطة': osm, 'قمر صناعي (للتحقق من الأنفاق)': sat }, null, { collapsed: false }).addTo(map);
+
+const markers = {};
+D.hotspots.forEach(h => {
+  const m = L.circleMarker([h.lat, h.lon], {
+    radius: h.type === 'underpass' ? 9 : 11, weight: 3, color: '#1d2433',
+    dashArray: h.check === 'ok' ? null : '4 3', fillColor: COLORS[0], fillOpacity: 0.9
+  }).addTo(map);
+  m.bindTooltip(h.id + ' · ' + h.name);
+  m.on('click', () => { document.getElementById('dest').value = h.id; render(); });
+  markers[h.id] = m;
+});
+map.fitBounds(L.latLngBounds(D.hotspots.map(h => [h.lat, h.lon])).pad(0.15));
+
+let storm = null;
+if (D.storm_track && D.storm_track.length) {
+  storm = L.circle([D.storm_track[0].lat, D.storm_track[0].lon],
+    { radius: D.storm_track[0].radius_km * 1000, color: '#1565c0', weight: 1, fillColor: '#1565c0', fillOpacity: 0.12, interactive: false }).addTo(map);
+  storm.bringToBack();
+}
+
+// ---------- controls ----------
+const slider = document.getElementById('slider');
+slider.max = N - 1;
+let t = 0, timer = null;
+document.getElementById('title').textContent = D.title;
+if (D.source === 'model') document.getElementById('simTag').textContent = 'قراءات النموذج';
+if (isStatic) { document.getElementById('simTag').textContent = 'مراجعة المواقع'; document.getElementById('timeCard').style.display = 'none'; }
+const META = D.meta || {};
+document.getElementById('metaLine').textContent = D.source === 'storm'
+  ? `ذروة ${META.peak_mmph} ملم/س · نصف قطر ${META.radius_km} كم · سرعة ${META.speed_kmh} كم/س · seed ${META.seed}` : '';
+
+const dest = document.getElementById('dest');
+D.hotspots.forEach(h => { const o = document.createElement('option'); o.value = h.id; o.textContent = h.id + ' · ' + h.name; dest.appendChild(o); });
+
+slider.oninput = () => { t = +slider.value; render(); };
+document.getElementById('vehicle').onchange = render;
+dest.onchange = render;
+document.getElementById('play').onclick = () => {
+  if (timer) { clearInterval(timer); timer = null; document.getElementById('play').textContent = '▶ تشغيل'; return; }
+  if (t >= N - 1) t = 0;
+  document.getElementById('play').textContent = '⏸ إيقاف';
+  timer = setInterval(() => {
+    if (t >= N - 1) { clearInterval(timer); timer = null; document.getElementById('play').textContent = '▶ تشغيل'; return; }
+    t++; slider.value = t; render();
+  }, 450);
+};
+document.getElementById('reset').onclick = () => { t = 0; slider.value = 0; render(); };
+
+// ---------- advice (same wording as the app) ----------
+function advice(h, tt, veh) {
+  const now = depthAt(h.id, tt), fut = depthAt(h.id, tt + F);
+  const lim = D.vehicle_limits_cm[veh];
+  const closed = (D.official_closed[h.id] || [])[tt] === 1;
+  const nowTxt = now < D.level_bounds_cm[0]
+    ? 'لم يُرصد غمر على المقطع المتابَع.'
+    : `منسوب مرصود حوالي ${fmt(now)} سم (${LEVEL_AR[level(now)]}).`;
+  let futTxt;
+  if (fut > now + 3) futTxt = `يُحتمل ارتفاع المنسوب وقت مرورك (حوالي ${fmt(fut)} سم).`;
+  else if (fut < now - 3) futTxt = `يُتوقع انحسار المنسوب (حوالي ${fmt(fut)} سم).`;
+  else futTxt = 'لا يُتوقع تغيّر كبير في المنسوب.';
+  const worst = Math.max(now, fut);
+  let vehTxt, vehLvl;
+  if (worst >= lim) { vehTxt = 'قد يتجاوز المنسوب الحد الآمن لسيارتك. يُنصح بتجنّب هذا المقطع خلال الفترة المتوقعة.'; vehLvl = 3; }
+  else if (worst >= 0.6 * lim) { vehTxt = 'المنسوب قريب من الحد الآمن لسيارتك. مرور بحذر أو انتظر.'; vehLvl = 1; }
+  else { vehTxt = 'لا خطر متوقع على سيارتك حالياً.'; vehLvl = 0; }
+  return { now, fut, nowTxt, futTxt, vehTxt, vehLvl, closed };
+}
+
+function popupHtml(h, a) {
+  const gm = `https://www.google.com/maps?q=${h.lat},${h.lon}&t=k`;
+  let html = `<b>${h.id} · ${h.name}</b><br>${TYPE_AR[h.type]} · ${CHECK_AR[h.check] || h.check}<br>`;
+  if (!isStatic) {
+    html += `<span class="chip" style="background:${COLORS[level(a.now)]}">${LEVEL_AR[level(a.now)]}</span><br>` +
+            `<b>الآن:</b> ${a.nowTxt}<br><b>بعد ساعة:</b> ${a.futTxt}`;
+    if (a.closed) html += `<div class="official">الطريق مغلق رسمياً (محاكاة)</div>`;
+  }
+  if (h.notes) html += `<br><span style="color:#5f6b7a">${h.notes}</span>`;
+  html += `<br><a href="${gm}" target="_blank">افتح الموقع في خرائط قوقل</a> · ${h.lat.toFixed(4)}, ${h.lon.toFixed(4)}`;
+  return html;
+}
+
+function sparkline(id) {
+  const svg = document.getElementById('spark');
+  const s = D.depth_cm[id].slice(0, N);
+  const maxV = Math.max(30, ...s) * 1.05;
+  const x = i => (i / (N - 1)) * 300, y = v => 74 - (v / maxV) * 70;
+  let g = '';
+  D.level_bounds_cm.forEach((b, i) => {
+    g += `<line x1="0" x2="300" y1="${y(b)}" y2="${y(b)}" stroke="${COLORS[i + 1]}" stroke-dasharray="3 3" stroke-width="1"/>`;
+  });
+  g += `<polyline fill="none" stroke="#1565c0" stroke-width="2" points="${s.map((v, i) => x(i) + ',' + y(v)).join(' ')}"/>`;
+  g += `<line x1="${x(t)}" x2="${x(t)}" y1="2" y2="76" stroke="#1d2433" stroke-width="1.5"/>`;
+  svg.innerHTML = g;
+  svg.style.display = isStatic ? 'none' : '';
+}
+
+function render() {
+  const veh = document.getElementById('vehicle').value;
+  const counts = [0, 0, 0, 0];
+  D.hotspots.forEach(h => {
+    const a = advice(h, t, veh);
+    const lv = isStatic ? 0 : level(a.now);
+    counts[lv]++;
+    markers[h.id].setStyle({ fillColor: isStatic ? '#78909c' : COLORS[lv] });
+    markers[h.id].setPopupContent(popupHtml(h, a));
+  });
+
+  if (storm) {
+    const s = D.storm_track[t];
+    storm.setLatLng([s.lat, s.lon]);
+    storm.setStyle({ fillOpacity: 0.05 + 0.35 * (s.intensity / Math.max(1, META.peak_mmph)) });
+  }
+
+  const minute = D.times_min[t], total = D.times_min[N - 1];
+  const rainTxt = storm ? ` · شدة المطر في مركز العاصفة ${Math.round(D.storm_track[t].intensity)} ملم/س` : '';
+  document.getElementById('timeLabel').textContent = `الدقيقة ${minute} من ${total}${rainTxt}`;
+
+  document.getElementById('counts').innerHTML = counts.map((c, i) =>
+    `<div style="background:${COLORS[i]}"><b>${c}</b>${LEVEL_AR[i]}</div>`).join('');
+
+  // trip card
+  const h = D.hotspots.find(x => x.id === dest.value) || D.hotspots[0];
+  const a = advice(h, t, veh);
+  const body = isStatic
+    ? `<p>${TYPE_AR[h.type]} · ${CHECK_AR[h.check] || h.check}</p>`
+    : `<p><span class="k">الآن:</span>${a.nowTxt}</p>
+       <p><span class="k">إذا طلعت بعد ساعة:</span>${a.futTxt}</p>
+       <p><span class="k">سيارتك (${VEH_AR[veh]}):</span><span class="chip" style="background:${COLORS[a.vehLvl]}">${a.vehLvl === 3 ? 'تجنّب' : a.vehLvl === 1 ? 'حذر' : 'مناسب'}</span> ${a.vehTxt}</p>
+       ${a.closed ? '<div class="official">الطريق مغلق رسمياً (محاكاة)</div>' : ''}`;
+  document.getElementById('tripBody').innerHTML = body;
+  sparkline(h.id);
+
+  // alerts: transitions up to now
+  const items = [];
+  for (let k = 1; k <= t; k++) {
+    D.hotspots.forEach(hh => {
+      const d0 = depthAt(hh.id, k - 1), d1 = depthAt(hh.id, k);
+      if (level(d1) === 3 && level(d0) < 3) items.push(`د ${D.times_min[k]} · 🔴 ${hh.name}: تجاوز حد الإغلاق (حوالي ${fmt(d1)} سم)`);
+      if (level(d1) === 2 && level(d0) < 2) items.push(`د ${D.times_min[k]} · 🟠 ${hh.name}: ممنوع للسيارات الصغيرة (حوالي ${fmt(d1)} سم)`);
+      const oc = D.official_closed[hh.id];
+      if (oc && oc[k] === 1 && oc[k - 1] === 0) items.push(`د ${D.times_min[k]} · ⛔ ${hh.name}: إغلاق رسمي (محاكاة)`);
+      if (level(d1) < 2 && level(d0) >= 2) items.push(`د ${D.times_min[k]} · 🟢 ${hh.name}: انحسار المنسوب`);
+    });
+  }
+  document.getElementById('alerts').innerHTML = items.length
+    ? items.reverse().slice(0, 40).map(s => `<li>${s}</li>`).join('')
+    : `<li style="color:#5f6b7a">${isStatic ? 'لا توجد تنبيهات في وضع المراجعة' : 'لا توجد تنبيهات حتى الآن'}</li>`;
+}
+
+D.hotspots.forEach(h => markers[h.id].bindPopup(''));
+render();
+</script>
+</body>
+</html>

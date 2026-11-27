@@ -1,0 +1,21 @@
+# OS / editors
+.DS_Store
+__MACOSX/
+*.swp
+
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Training outputs
+runs/
+
+# Presentation build
+presentation/node_modules/
+presentation/dist/
+
+# Fonts with a non-redistributable licence
+thmanyah typeface/
+*.otf
+*.woff2

@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>وَسم — العرض التفاعلي</title>
+<style>
+@font-face{font-family:'WasmSerif';src:local('thmanyah serif text Bold'),local('thmanyahseriftext-Bold'),url('thmanyah%20typeface/thmanyahseriftext/woff2/thmanyahseriftext-Bold.woff2') format('woff2'),url('thmanyah%20typeface/thmanyahseriftext/otf/thmanyahseriftext-Bold.otf') format('opentype');font-weight:600 900}
+@font-face{font-family:'WasmSerif';src:local('thmanyah serif text Medium'),local('thmanyahseriftext-Medium'),url('thmanyah%20typeface/thmanyahseriftext/woff2/thmanyahseriftext-Medium.woff2') format('woff2'),url('thmanyah%20typeface/thmanyahseriftext/otf/thmanyahseriftext-Medium.otf') format('opentype');font-weight:300 590}
+@font-face{font-family:'WasmSans';src:local('thmanyah sans Regular'),local('thmanyahsans-Regular'),url('thmanyah%20typeface/thmanyahsans/woff2/thmanyahsans-Regular.woff2') format('woff2'),url('thmanyah%20typeface/thmanyahsans/otf/thmanyahsans-Regular.otf') format('opentype');font-weight:300 449}
+@font-face{font-family:'WasmSans';src:local('thmanyah sans Medium'),local('thmanyahsans-Medium'),url('thmanyah%20typeface/thmanyahsans/woff2/thmanyahsans-Medium.woff2') format('woff2'),url('thmanyah%20typeface/thmanyahsans/otf/thmanyahsans-Medium.otf') format('opentype');font-weight:450 549}
+@font-face{font-family:'WasmSans';src:local('thmanyah sans Bold'),local('thmanyahsans-Bold'),url('thmanyah%20typeface/thmanyahsans/woff2/thmanyahsans-Bold.woff2') format('woff2'),url('thmanyah%20typeface/thmanyahsans/otf/thmanyahsans-Bold.otf') format('opentype');font-weight:550 900}
+/*FONTS*/
+:root{
+  --navy:#061A2E; --navy2:#0A2742; --panel:#0D2F4F; --line:rgba(150,205,235,.16);
+  --blue:#2F8CFF; --teal:#1C8BB3; --cyan:#3FD3EC; --aqua:#9BE3F0;
+  --amber:#F2A93B; --red:#EF5A5F; --green:#3CC98B;
+  --ink:#EEF6FB; --soft:#A9C3D4; --mute:#6F8CA3;
+  --hd:'WasmSans','thmanyah sans','Readex Pro','IBM Plex Sans Arabic',Tahoma,sans-serif;
+  --dsp:'WasmSerif','thmanyah serif text','WasmSans','Readex Pro',Tahoma,sans-serif;
+  --bd:'WasmSans','thmanyah sans','IBM Plex Sans Arabic','Readex Pro',Tahoma,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#030D18;overflow:hidden;color:var(--ink);font-family:var(--bd);}
+button{font-family:inherit;color:inherit;cursor:pointer}
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:center center;overflow:hidden;
+  background:radial-gradient(1200px 700px at 80% 0%,#0E3558 0%,rgba(14,53,88,0) 60%),linear-gradient(170deg,#082440 0%,#061A2E 55%,#04121F 100%);}
+/* chrome */
+#top{position:absolute;top:0;left:0;right:0;height:96px;display:flex;align-items:center;gap:28px;padding:0 56px;z-index:20;
+  background:linear-gradient(180deg,rgba(4,16,29,.85),rgba(4,16,29,0));}
+#brand{display:flex;align-items:center;gap:14px;font-family:var(--hd);font-weight:600;font-size:30px}
+#brand img{width:46px;height:46px;object-fit:contain}
+#chips{display:flex;gap:6px;margin-inline-start:auto}
+.chip{border:1px solid transparent;background:transparent;border-radius:999px;padding:9px 16px;font-size:20px;color:var(--mute);display:flex;gap:8px;align-items:center;transition:all .3s}
+.chip b{font-family:var(--hd);font-weight:600;font-size:17px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.06)}
+.chip:hover{color:var(--ink)}
+.chip.done{color:var(--soft)}
+.chip.cur{color:var(--ink);border-color:rgba(63,211,236,.45);background:rgba(63,211,236,.10)}
+.chip.cur b{background:var(--cyan);color:#04223A}
+.chip:focus-visible,.btn:focus-visible,.ctl:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
+#bottom{position:absolute;bottom:0;left:0;right:0;height:92px;display:flex;align-items:center;gap:18px;padding:0 56px;z-index:20;
+  background:linear-gradient(0deg,rgba(4,16,29,.85),rgba(4,16,29,0));}
+.btn{border:1px solid var(--line);background:rgba(13,47,79,.75);border-radius:16px;height:58px;padding:0 26px;font-size:22px;display:flex;align-items:center;gap:12px;backdrop-filter:blur(6px)}
+.btn:hover{border-color:rgba(63,211,236,.6)}
+.btn.primary{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:600}
+.btn svg{width:24px;height:24px}
+#count{font-family:var(--hd);font-size:22px;color:var(--soft);min-width:130px}
+#dots{display:flex;gap:8px;margin-inline-start:auto}
+#dots i{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.18);transition:all .3s}
+#dots i.on{background:var(--cyan);width:30px;border-radius:6px}
+.icon-btn{width:58px;padding:0;justify-content:center}
+/* sections */
+.sec{position:absolute;inset:0;opacity:0;visibility:hidden;}
+.sec.active{visibility:visible}
+.pad{position:absolute;inset:120px 96px 110px 96px;}
+.eyebrow{font-family:var(--hd);font-size:24px;font-weight:600;color:var(--cyan);letter-spacing:0;margin:0 0 14px}
+h1,h2,h3{font-family:var(--hd);margin:0;font-weight:600}
+h1,h2{font-family:var(--dsp);font-weight:700}
+h1{font-size:86px;line-height:1.15}
+h2{font-size:60px;line-height:1.2}
+h3{font-size:32px;line-height:1.3}
+p{margin:0;font-size:27px;line-height:1.65;color:var(--soft)}
+.step{opacity:0;transform:translateY(18px);transition:opacity .6s ease,transform .6s ease}
+.step.on{opacity:1;transform:none}
+.badge{display:inline-flex;align-items:center;gap:10px;border-radius:999px;padding:7px 18px;font-size:20px;font-weight:600;font-family:var(--hd)}
+.badge.sim{background:rgba(242,169,59,.14);color:#FFC46E;border:1px solid rgba(242,169,59,.45)}
+.badge.real{background:rgba(60,201,139,.14);color:#7FE5B4;border:1px solid rgba(60,201,139,.45)}
+.badge.plan{background:rgba(169,195,212,.10);color:var(--soft);border:1px solid rgba(169,195,212,.35)}
+.badge.wip{background:rgba(47,140,255,.14);color:#9CC8FF;border:1px solid rgba(47,140,255,.45)}
+.badge::before{content:"";width:9px;height:9px;border-radius:50%;background:currentColor}
+.card{background:linear-gradient(180deg,rgba(16,55,90,.72),rgba(10,39,66,.72));border:1px solid var(--line);border-radius:26px;padding:34px 36px;}
+.note{font-size:19px;color:var(--mute);line-height:1.5}
+.glass{background:rgba(6,26,46,.55);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:28px}
+/* S1 */
+#explain,#sideview,#techsvg{direction:ltr}
+#s1 canvas,#s5 canvas{display:block;width:100%;height:100%}
+#road{position:absolute;inset:0}
+#s1 .copy{position:absolute;right:96px;top:170px;width:820px;padding:44px 48px}
+#s1 .vtypes{display:flex;gap:14px;margin-top:26px}
+#s1 .vtypes span{flex:1;text-align:center;border-radius:16px;padding:14px 8px;background:rgba(255,255,255,.05);border:1px solid var(--line);font-size:22px;color:var(--ink)}
+#s1 .vtypes em{display:block;font-style:normal;font-size:18px;color:var(--soft);margin-top:4px}
+#s1 .tag{position:absolute;left:96px;bottom:130px}
+/* S2 */
+#s2 .grid{display:grid;grid-template-columns:600px 1fr;gap:80px;height:100%;align-items:center}
+#s2 .plate{width:440px;height:520px;display:flex;align-items:center;justify-content:center}
+#s2 .plate img{max-width:100%;max-height:100%;display:block;filter:drop-shadow(0 24px 50px rgba(0,0,0,.35))}
+#s2 .tagline{font-family:var(--hd);font-size:44px;font-weight:600;margin-top:40px;white-space:nowrap;text-align:center}
+#explain{width:100%;height:560px;border-radius:30px;overflow:hidden}
+#s2 .legend{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:22px}
+#s2 .legend div{border-top:3px solid rgba(255,255,255,.12);padding-top:12px;font-size:21px;color:var(--mute);transition:all .4s}
+#s2 .legend div b{display:block;font-family:var(--hd);color:var(--soft);font-size:22px;margin-bottom:2px}
+#s2 .legend div.on{border-color:var(--cyan);color:var(--soft)}
+#s2 .legend div.on b{color:var(--ink)}
+/* S3 */
+.bm{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-top:44px}
+.bm .card{cursor:pointer;transition:transform .35s,border-color .35s;min-height:420px}
+.bm .card:hover,.bm .card.sel{transform:translateY(-6px);border-color:rgba(63,211,236,.55)}
+.bm .who{display:flex;align-items:center;gap:16px;margin-bottom:22px}
+.bm .who svg{width:58px;height:58px;flex:none}
+.bm dl{margin:0}
+.bm dt{font-family:var(--hd);font-size:20px;color:var(--cyan);margin-top:18px}
+.bm dd{margin:4px 0 0;font-size:24px;line-height:1.55;color:var(--soft)}
+.validate{margin-top:30px;display:flex;gap:18px;align-items:center}
+.validate span{font-size:22px;color:var(--soft);padding:12px 20px;border-radius:14px;background:rgba(255,255,255,.04);border:1px dashed rgba(169,195,212,.35)}
+/* S4 */
+#techmap{position:absolute;inset:300px 96px 150px 96px}
+.tnode{position:absolute;width:330px;padding:24px 26px;border-radius:22px;background:rgba(13,47,79,.85);border:1px solid var(--line)}
+.tnode h3{font-size:27px;margin:12px 0 6px}
+.tnode p{font-size:21px;line-height:1.5}
+.tcol{position:absolute;font-family:var(--hd);font-size:22px;color:var(--mute)}
+#techsvg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+/* S5 */
+#flow{display:flex;gap:0;margin-top:28px;align-items:stretch}
+#flow .f{flex:1;padding:16px 16px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid var(--line);font-size:21px;line-height:1.4;color:var(--mute);text-align:center;transition:all .45s}
+#flow .f.on{color:var(--ink);border-color:rgba(63,211,236,.6);background:rgba(63,211,236,.10)}
+#flow .ar{width:36px;display:grid;place-items:center;color:var(--mute);font-size:24px}
+#s5 .body{display:grid;grid-template-columns:960px 1fr;gap:44px;margin-top:30px}
+#wheelbox{position:relative;height:600px;border-radius:30px;overflow:hidden;background:#071D33;border:1px solid var(--line)}
+#wheel{position:absolute;inset:0}
+.wlabel{position:absolute;pointer-events:none;font-family:var(--hd);font-size:20px;white-space:nowrap;transform:translate(-50%,-50%)}
+#wl-line{color:var(--cyan)}
+#depthread{position:absolute;right:26px;top:24px;padding:18px 24px;text-align:right}
+#depthread .v{font-family:var(--hd);font-size:64px;font-weight:600;line-height:1;color:var(--ink)}
+#depthread .k{font-size:20px;color:var(--soft);margin-top:6px}
+#depthread .cat{margin-top:12px}
+#wctl{position:absolute;left:26px;right:26px;bottom:22px;display:flex;align-items:center;gap:18px;padding:14px 22px}
+#wctl label{font-size:20px;color:var(--soft);white-space:nowrap}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:8px;border-radius:8px;background:rgba(255,255,255,.12);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:var(--cyan);border:4px solid #06223A;cursor:pointer}
+input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:var(--cyan);border:4px solid #06223A;cursor:pointer}
+.hint{position:absolute;left:26px;top:24px;font-size:18px;color:var(--mute)}
+.cats{display:flex;flex-direction:column;gap:10px}
+.catrow{display:flex;align-items:center;gap:16px;padding:11px 20px;border-radius:16px;background:rgba(255,255,255,.035);border:1px solid transparent;transition:all .35s}
+.catrow i{width:16px;height:16px;border-radius:50%;flex:none}
+.catrow b{font-family:var(--hd);font-size:24px;min-width:170px}
+.catrow span{font-size:22px;color:var(--soft)}
+.catrow.on{border-color:rgba(255,255,255,.35);background:rgba(255,255,255,.08)}
+.limits{display:flex;gap:12px;margin-top:22px}
+.limits div{flex:1;border-radius:16px;padding:14px 16px;background:rgba(255,255,255,.035);border:1px solid var(--line);transition:all .35s}
+.limits div b{display:block;font-family:var(--hd);font-size:30px}
+.limits div span{font-size:19px;color:var(--soft)}
+.limits div.over{border-color:rgba(239,90,95,.7);background:rgba(239,90,95,.12)}
+.limits div.over span::after{content:" — أعلى من الحد";color:#FF9A9D}
+.bm2{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:30px}
+.bmc{background:linear-gradient(180deg,rgba(16,55,90,.72),rgba(10,39,66,.72));border:1px solid var(--line);border-radius:22px;padding:24px 26px}
+.bmc b{display:block;font-family:var(--hd);font-size:25px;font-weight:600;color:var(--cyan);margin-bottom:8px}
+.bmc span{font-size:22px;line-height:1.55;color:var(--ink)}
+.bmc.warnc{grid-column:span 2;border-color:rgba(242,169,59,.55);background:rgba(242,169,59,.07)}
+.bmc.warnc b{color:#FFC46E}
+.concl{margin-top:22px;padding:22px 30px;border-radius:22px;background:rgba(63,211,236,.10);border:1px solid rgba(63,211,236,.45)}
+.concl b{font-family:var(--hd);font-size:24px;color:var(--cyan);margin-inline-end:14px}
+.concl span{font-size:25px;line-height:1.6;color:var(--ink)}
+table.mi{width:100%;border-collapse:collapse;font-size:23px}
+table.mi th{text-align:right;font-weight:500;color:var(--soft);padding:15px 18px;width:330px;border-bottom:1px solid var(--line);font-family:var(--hd)}
+table.mi td{padding:15px 18px;color:var(--ink);border-bottom:1px solid var(--line)}
+ol.journey{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px;counter-reset:j}
+ol.journey li{counter-increment:j;display:flex;align-items:center;gap:18px;padding:16px 20px;border-radius:18px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+ol.journey li::before{content:counter(j,arabic-indic);font-family:var(--hd);font-weight:700;font-size:22px;width:40px;height:40px;flex:none;border-radius:12px;display:grid;place-items:center;background:rgba(63,211,236,.15);color:var(--cyan)}
+ol.journey b{font-family:var(--hd);font-size:25px;color:var(--ink);min-width:230px}
+ol.journey span{font-size:21px;color:var(--soft)}
+#simbox{position:relative;height:640px;border-radius:30px;overflow:hidden;background:linear-gradient(180deg,#0B2C4B,#071D33);border:1px solid var(--line)}
+#levelsim{position:absolute;left:0;right:0;top:96px;width:100%;height:470px;direction:ltr}
+#chain{position:absolute;top:18px;right:20px;left:20px;display:flex;align-items:stretch;z-index:2}
+#chain .ck{flex:1;padding:12px 18px;border-radius:16px;background:rgba(6,26,46,.75);border:1px solid var(--line)}
+#chain .t{font-size:18px;color:var(--soft)}
+#chain .v{font-family:var(--hd);font-size:30px;font-weight:700;margin-top:2px;transition:color .3s}
+#chain .ca{width:40px;display:grid;place-items:center;color:var(--mute);font-size:26px}
+.catrow b{min-width:52px!important}
+.catrow em{font-style:normal;font-family:var(--hd);font-size:24px;color:var(--ink);min-width:170px}
+.limits div.maybe{border-color:rgba(242,169,59,.7);background:rgba(242,169,59,.10)}
+.limits div.maybe span::after{content:" — قد يتجاوز الحد";color:#FFC46E}
+/* S6 */
+#s6 .grid{display:grid;grid-template-columns:1fr;gap:56px;margin-top:30px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.metric{padding:22px 22px;border-radius:20px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.metric .v{font-family:var(--hd);font-size:72px;font-weight:600;line-height:1}
+.metric .k{font-size:20px;color:var(--soft);margin-top:10px;line-height:1.4}
+.bars{margin-top:30px;display:flex;flex-direction:column;gap:14px}
+.bar{display:flex;align-items:center;gap:16px}
+.bar .lb{width:150px;font-family:var(--hd);font-size:21px;direction:ltr;text-align:right;color:var(--soft)}
+.bar .tr{flex:1;height:30px;border-radius:8px;background:rgba(255,255,255,.06);overflow:hidden;display:flex}
+.bar .fl{height:100%;border-radius:8px;background:linear-gradient(270deg,var(--cyan),var(--teal));width:0}
+.bar .v{width:64px;font-family:var(--hd);font-size:22px}
+#s6 figure{margin:0}
+#s6 figure img{width:100%;border-radius:22px;display:block;border:1px solid var(--line)}
+#s6 figcaption{margin-top:12px}
+.proto{display:flex;gap:22px;align-items:flex-start}
+.proto img{height:520px;border-radius:30px;border:1px solid var(--line)}
+/* S7 */
+#s7 .cols{display:grid;grid-template-columns:1fr 1fr;gap:44px;margin-top:40px}
+.pair{display:flex;flex-direction:column;gap:12px}
+.pi{display:flex;gap:16px;align-items:flex-start;padding:18px 22px;border-radius:18px;background:rgba(255,255,255,.035);border:1px solid var(--line);cursor:pointer;transition:all .3s}
+.pi .n{font-family:var(--hd);font-weight:600;font-size:22px;width:38px;height:38px;flex:none;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,.06)}
+.pi b{display:block;font-family:var(--hd);font-size:25px;font-weight:600;color:var(--ink)}
+.pi span{font-size:21px;color:var(--soft);line-height:1.5}
+.pi.hl{border-color:rgba(63,211,236,.7);background:rgba(63,211,236,.09)}
+.pi.hl .n{background:var(--cyan);color:#04223A}
+.chal .pi.hl{border-color:rgba(242,169,59,.75);background:rgba(242,169,59,.09)}
+.chal .pi.hl .n{background:var(--amber);color:#3A2200}
+/* S8 */
+#s8 .demo{display:grid;grid-template-columns:330px 1fr 420px;gap:26px;margin-top:20px;height:770px}
+#s8 .mid{display:flex;flex-direction:column;gap:14px;min-width:0}
+#mapbox{position:relative;border-radius:24px;overflow:hidden;border:1px solid var(--line);background:#0A2036}
+#map{display:block;width:100%;height:auto;direction:ltr}
+#map .cam{cursor:pointer}
+.ctlgrp{margin-bottom:26px}
+.ctlgrp h4{font-family:var(--hd);font-size:21px;color:var(--cyan);margin:0 0 12px;font-weight:600}
+.seg{display:flex;flex-direction:column;gap:10px}
+.ctl{display:flex;align-items:center;gap:14px;border:1px solid var(--line);background:rgba(255,255,255,.035);border-radius:16px;padding:12px 16px;font-size:23px;text-align:right;transition:all .25s}
+.ctl svg{width:56px;height:30px;flex:none}
+.ctl small{display:block;font-size:17px;color:var(--soft)}
+.ctl.sel{border-color:var(--cyan);background:rgba(63,211,236,.12)}
+.dests{flex-direction:row;flex-wrap:wrap}
+.dests .ctl{padding:10px 18px}
+#timeval{font-family:var(--hd);font-size:30px;margin-bottom:10px}
+.rstate{display:flex;flex-direction:column;gap:12px}
+.rcard{padding:14px 20px;border-radius:20px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.rcard .t{font-size:19px;color:var(--mute)}
+.rcard .s{display:flex;align-items:center;gap:12px;font-family:var(--hd);font-size:27px;margin-top:4px}
+.rcard .s i{width:16px;height:16px;border-radius:50%}
+.rcard .d{font-size:20px;color:var(--soft);margin-top:4px;line-height:1.45}
+#advice{border-width:2px}
+#advice .s{font-size:28px}
+#sideview{width:100%;flex:1 1 0;height:0;min-height:0;border-radius:24px;background:linear-gradient(180deg,#0B2C4B,#082139);border:1px solid var(--line)}
+#camBtn{margin-top:auto;width:100%;justify-content:center}
+#camWrap{position:relative;width:1380px;padding:26px;border-radius:30px;background:#06182A;border:1px solid var(--line)}
+#cam{width:1328px;height:747px;display:block;border-radius:18px;background:#0b1a26}
+#camInfo{display:flex;gap:16px;margin-top:16px;align-items:center}
+#camInfo .rcard{flex:1;padding:14px 18px}
+#camClose{position:absolute;top:18px;left:18px}
+/* closing */
+#closing{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:radial-gradient(900px 600px at 50% 40%,#0E3A60,#061A2E 70%);z-index:5;opacity:0;visibility:hidden}
+#closing .plate{width:300px;height:340px;display:flex;align-items:center;justify-content:center}
+#closing .plate img{max-width:100%;max-height:100%;filter:drop-shadow(0 24px 50px rgba(0,0,0,.35))}
+#team{display:flex;gap:22px;margin-top:56px}
+#team span{font-family:var(--hd);font-size:34px;font-weight:500;padding:16px 30px;border-radius:18px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+@media (prefers-reduced-motion: reduce){ .step{transition:none} *{scroll-behavior:auto} }
+</style>
+</head>
+<body>
+<div id="stage">
+  <header id="top">
+    <div id="brand"><img id="brandMark" alt=""><span>وَسم</span></div>
+    <nav id="chips" aria-label="أقسام العرض"></nav>
+  </header>
+
+  <!-- 1 -->
+  <section class="sec" id="s1" data-steps="2" aria-label="المشكلة">
+    <div id="road"></div>
+    <div class="copy glass">
+      <p class="eyebrow">١ — المشكلة</p>
+      <h1>الموية على الطريق..<br>كم عمقها؟</h1>
+      <p style="margin-top:22px;font-size:30px">الموية تتجمّع في الأنفاق والطرق المنخفضة.. والسائق ما يعرف عمقها.</p>
+      <div class="step" data-s="1">
+        <p style="margin-top:22px;color:var(--ink);font-size:30px">والتحذير العام ما يفرّق بين سيارة وأخرى</p>
+        <div class="vtypes"><span>سيارة صغيرة</span><span>SUV</span><span>شاحنة</span></div>
+      </div>
+    </div>
+    <div class="tag badge sim">مشهد ثلاثي الأبعاد توضيحي</div>
+  </section>
+
+  <!-- 2 -->
+  <section class="sec" id="s2" data-steps="5" aria-label="الحل">
+    <div class="pad"><div class="grid">
+      <div style="display:flex;flex-direction:column;align-items:center">
+        <div class="plate"><img id="logoA" alt="شعار وَسم"></div>
+        <div class="tagline">«قبل لا تطلع.. اسأل وَسم»</div>
+      </div>
+      <div>
+        <p class="eyebrow">٢ — الحل</p>
+        <h2>نشوف كم وصل الماء على المركبة..<br>ونعطيك نصيحة تناسب سيارتك</h2>
+        <div style="margin-top:28px;position:relative">
+          <svg id="explain" viewBox="0 0 1000 560" role="img" aria-label="رسم توضيحي: كشف المركبة ومستوى الماء عليها والعمق التقريبي"></svg>
+          <div class="badge sim" style="position:absolute;top:18px;left:18px">رسم توضيحي</div>
+        </div>
+        <div class="legend">
+          <div data-l="1"><b>١ كشف المركبة</b></div>
+          <div data-l="2"><b>٢ كم وصل الماء عليها</b></div>
+          <div data-l="3"><b>٣ المستوى L0–L3</b></div>
+          <div data-l="4"><b>٤ عمق تقريبي ونصيحة</b></div>
+        </div>
+      </div>
+    </div></div>
+  </section>
+
+  <!-- 3 -->
+  <section class="sec" id="s3" data-steps="2" aria-label="نموذج العمل التجاري">
+    <div class="pad">
+      <p class="eyebrow">٣ — نموذج العمل التجاري</p>
+      <div style="display:flex;align-items:center;gap:22px"><h2>نموذج العمل التجاري المقترح</h2><span class="badge wip">B2B2C</span></div>
+      <p style="margin-top:14px;max-width:1650px">وَسم يخدم السائق، ويمكن أن تستفيد من منصته الجهات التي تدير الطرق ومشغّلو النقل. لذلك يعتمد تصوره التجاري على نموذج B2B2C: خدمة يستفيد منها الأفراد، وتُتاح إمكاناتها المتقدمة للجهات بعقود مؤسسية.</p>
+      <div class="bm2">
+        <div class="bmc"><b>المستخدمون</b><span>السائقون في الرياض، مع توصيات تراعي اختلاف نوع المركبة.</span></div>
+        <div class="bmc"><b>العملاء المحتملون</b><span>الجهات المعنية بإدارة الطرق، ومشغّلو النقل والتوصيل والأساطيل.</span></div>
+        <div class="bmc"><b>القيمة المقدمة</b><span>تقدير تقريبي لمستوى الغمر من صور الكاميرات المتاحة، وتنبيهات وتوصيات حسب المركبة، مع معلومات تساعد على اختيار وقت أو مسار بديل.</span></div>
+        <div class="bmc"><b>طريقة الوصول</b><span>تطبيق للسائقين، ولوحة متابعة أو تكامل تقني للجهات عند توفر الموافقات والبيانات اللازمة.</span></div>
+        <div class="bmc"><b>مصدر دخل محتمل</b><span>اشتراك أو ترخيص مؤسسي للوحة المتابعة والتحليلات، مع إتاحة الخدمات الأساسية للسائقين مجاناً في البداية.</span></div>
+        <div class="bmc"><b>أهم التكاليف</b><span>تطوير التطبيق والنموذج، تشغيل المنصة، التحقق الميداني من التقديرات، وصيانة التكاملات والبيانات.</span></div>
+        <div class="bmc warnc"><b>ما يحتاج إلى تحقق</b><span>دقة التقديرات في ظروف مختلفة، توفر صلاحية استخدام بيانات الكاميرات، واستعداد الجهات للدفع مقابل الخدمة.</span></div>
+      </div>
+      <div class="concl step" data-s="1">
+        <div><b>الخلاصة</b><span>قيمة وَسم للسائق هي معرفة الخطر قبل الوصول؛ وقيمته المحتملة للجهات هي رؤية أوضح لحالة المقاطع ودعم قرارات التنبيه وإدارة الحركة.</span></div>
+      </div>
+      <p class="note" style="margin-top:14px">هذا نموذج مقترح لمشروع في مرحلة التطوير، وليس وصفاً لشراكات أو إيرادات قائمة.</p>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section class="sec" id="s4" data-steps="1" aria-label="التقنيات المستخدمة">
+    <div class="pad">
+      <p class="eyebrow">٤ — التقنيات المستخدمة</p>
+      <div style="display:flex;align-items:center;gap:24px"><h2>من البيانات إلى الجوال</h2>
+        <span class="badge real">منفّذ</span><span class="badge wip">قيد البناء</span><span class="badge sim">محاكاة</span><span class="badge plan">مخطّط</span></div>
+    </div>
+    <div id="techmap"><svg id="techsvg"></svg></div>
+    <p class="note" style="position:absolute;right:96px;bottom:118px;width:1700px">الموديل يكشف الشخص أو المركبة ويصنّف مستوى الماء عليها مباشرة (L0–L3).</p>
+  </section>
+
+  <!-- 5 -->
+  <section class="sec" id="s5" data-steps="6" aria-label="منهجية النظام">
+    <div class="pad">
+      <p class="eyebrow">٥ — منهجية النظام</p>
+      <h2 style="font-size:52px">من مستوى الماء على المركبة إلى نصيحة تناسب سيارتك</h2>
+      <div id="flow">
+        <div class="f" data-f="0">كاميرا مرور</div><div class="ar">←</div>
+        <div class="f" data-f="1">YOLO26m يكشف الأشخاص والمركبات</div><div class="ar">←</div>
+        <div class="f" data-f="2">كم وصل الماء عليها؟ L0–L3</div><div class="ar">←</div>
+        <div class="f" data-f="3">عمق تقريبي</div><div class="ar">←</div>
+        <div class="f" data-f="4">حالة المقطع</div><div class="ar">←</div>
+        <div class="f" data-f="5">نصيحة حسب سيارتك</div>
+      </div>
+      <div class="body">
+        <div id="simbox">
+          <div id="chain">
+            <div class="ck"><div class="t">الموديل يشوف</div><div class="v" id="ckL">vehicle_L0</div></div><div class="ca">←</div>
+            <div class="ck"><div class="t">عمق تقريبي</div><div class="v" id="ckD">أقل من 4 سم</div></div><div class="ca">←</div>
+            <div class="ck"><div class="t">حالة المقطع</div><div class="v" id="ckS">لم يُرصد غمر</div></div>
+          </div>
+          <svg id="levelsim" viewBox="0 0 960 580" role="img" aria-label="محاكاة: ارتفاع الماء على سيارة ومستوى الغمر الذي يصنّفه الموديل"></svg>
+          <div id="wctl" class="glass"><label for="wlevel">ارفعي الماء</label><input id="wlevel" type="range" min="0" max="100" step="1" value="0" aria-label="ارتفاع الماء على السيارة"><span class="badge sim" style="white-space:nowrap">محاكاة توضيحية</span></div>
+        </div>
+        <div>
+          <h3 style="font-size:28px;margin-bottom:14px">كل مستوى = مدى عمق تقريبي</h3>
+          <div class="cats">
+            <div class="catrow" data-c="0"><i style="background:var(--green)"></i><b>L0</b><em>أقل من 4 سم</em><span>لم يُرصد غمر</span></div>
+            <div class="catrow" data-c="1"><i style="background:#F2D33B"></i><b>L1</b><em>4 – 10 سم</em><span>حذر</span></div>
+            <div class="catrow" data-c="2"><i style="background:var(--amber)"></i><b>L2</b><em>10 – 20 سم</em><span>ممنوع للسيارات الصغيرة</span></div>
+            <div class="catrow" data-c="3"><i style="background:var(--red)"></i><b>L3</b><em>أكثر من 20 سم</em><span>مغلق</span></div>
+          </div>
+          <h3 style="font-size:28px;margin:26px 0 0">حدود المركبات (إعدادات المشروع)</h3>
+          <div class="limits"><div data-v="small"><b>10 سم</b><span>سيارة صغيرة</span></div><div data-v="suv"><b>15 سم</b><span>SUV</span></div><div data-v="truck"><b>20 سم</b><span>شاحنة</span></div></div>
+          <p class="note" style="margin-top:14px">إعدادات للمشروع، وليست ضمانًا للسلامة. المصدر: Maghsoodifar et al. (2025).</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 -->
+  <section class="sec" id="s6" data-steps="1" aria-label="النتائج">
+    <div class="pad">
+      <p class="eyebrow">٦ — النتائج</p>
+      <div style="display:flex;align-items:center;gap:24px"><h2>نتائج YOLO26m على بيانات الاختبار</h2><span class="badge real">نتائج مقاسة فعليًا</span></div>
+      <p class="note" style="margin-top:6px">102 صورة اختبار (273 كائن) ما شافها الموديل أبد، عند عتبة الثقة 0.2 نفس التطبيق.</p>
+      <div class="grid">
+        <div>
+          <div class="metrics">
+            <div class="metric"><div class="v">82.4%</div><div class="k">اكتشاف الكائنات<br>(found)</div></div>
+            <div class="metric"><div class="v">79.5%</div><div class="k">المستوى صح أو بفرق درجة<br>(level ±1)</div></div>
+            <div class="metric"><div class="v">61.5%</div><div class="k">النوع والمستوى صح<br>(exact)</div></div>
+            <div class="metric"><div class="v">0.52</div><div class="k">mAP50<br>P 0.53 / R 0.55</div></div>
+          </div>
+          <h3 style="font-size:26px;margin-top:30px">mAP50 حسب الفئة</h3>
+          <div class="bars" id="bars"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 -->
+  <section class="sec" id="s7" data-steps="1" aria-label="التحديات والعمل المستقبلي">
+    <div class="pad">
+      <p class="eyebrow">٧ — التحديات والعمل المستقبلي</p>
+      <h2>وش يصعّب المهمة، ووش الخطوة الجاية</h2>
+      
+      <div class="cols">
+        <div class="pair chal"><h3 style="color:#FFC46E;font-size:28px">التحديات</h3></div>
+        <div class="pair fut"><h3 style="color:var(--cyan);font-size:28px">العمل المستقبلي <span class="badge plan" style="margin-inline-start:10px">لم يُنفَّذ بعد</span></h3></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 -->
+  <section class="sec" id="s8" data-steps="2" aria-label="عرض تجريبي">
+    <div class="pad">
+      <div style="display:flex;align-items:center;gap:24px"><p class="eyebrow" style="margin:0">٨ — عرض تجريبي</p><span class="badge sim">محاكاة: لا يعالج بثًا مباشرًا ولا يشغّل النموذج</span></div>
+      <div class="demo">
+        <div>
+          <div class="ctlgrp"><h4>نوع السيارة</h4><div class="seg" id="vsel"></div></div>
+          <div class="ctlgrp"><h4>الوجهة</h4><div class="seg dests" id="dsel"></div></div>
+          <div class="ctlgrp"><h4>وقت الخروج</h4><div id="timeval">الآن</div><input id="tsel" type="range" min="0" max="8" step="1" value="0" aria-label="وقت الخروج"></div>
+        </div>
+        <div class="mid">
+          <div id="mapbox"><svg id="map" viewBox="0 0 900 500" role="img" aria-label="خريطة توضيحية للمسار ونقطة تجمّع الماء"></svg></div>
+          <svg id="sideview" viewBox="0 150 760 380" role="img" aria-label="منظر جانبي للسيارة ومستوى الماء"></svg>
+        </div>
+        <div class="rstate">
+          <div class="rcard"><div class="t" id="rname">—</div><div class="s"><i id="nowDot"></i><span id="nowS">—</span></div><div class="d" id="nowD">—</div></div>
+          <div class="rcard"><div class="t">بعد ساعة من وقت الخروج</div><div class="s"><i id="futDot"></i><span id="futS">—</span></div><div class="d" id="futD">—</div></div>
+          <div class="rcard" id="advice"><div class="t">نصيحة لسيارتك</div><div class="s" id="advS">—</div><div class="d" id="advD">—</div><div class="d" id="altD" style="color:var(--cyan)"></div></div>
+          <div class="rcard"><div class="t">الإغلاق الرسمي (منفصل عن تقدير وَسم)</div><div class="d" id="offD">—</div></div>
+        </div>
+      </div>
+    </div>
+    <div id="closing">
+      <div class="plate"><img id="logoB" alt="شعار وَسم"></div>
+      <div style="font-family:var(--hd);font-size:62px;font-weight:700;margin-top:40px">«قبل لا تطلع.. اسأل وَسم»</div>
+      <p style="margin-top:16px">فريق العمل</p>
+      <div id="team"><span>نوره السويلم</span><span>ربى العتيبي</span><span>رغد القحطاني</span><span>ريهام الفقيري</span></div>
+    </div>
+  </section>
+
+  <footer id="bottom">
+    <button class="btn" id="prev" aria-label="السابق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M9 6l6 6-6 6"/></svg>السابق</button>
+    <button class="btn primary" id="next" aria-label="التالي">التالي<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <div id="count"></div>
+    <div id="dots"></div>
+    <button class="btn icon-btn" id="mute" aria-label="تشغيل صوت المطر" title="صوت المطر"></button>
+    <button class="btn icon-btn" id="fs" aria-label="ملء الشاشة" title="ملء الشاشة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  </footer>
+</div>
+<script>/*ASSETS*/</script>
+<script>/*APP*/</script>
+</body>
+</html>
